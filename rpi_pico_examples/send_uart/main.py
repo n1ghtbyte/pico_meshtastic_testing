@@ -4,6 +4,10 @@ from bme680 import BME680_I2C
 from machine import Pin, I2C, UART
 from ds3231 import *
 
+# Builtin LED
+led = Pin(25, Pin.OUT)
+
+# RTC
 i2c_rtc = I2C(0, scl=Pin(5), sda=Pin(4))
 rtc = DS3231(i2c_rtc)
 
@@ -39,7 +43,10 @@ while True:
     }
     
     data_json = json.dumps(data_dict)
-
+    led.value(1)  # Turn LED on
+    time.sleep(0.5)  # Wait 0.5 seconds
+    led.value(0)  # Turn LED off
+    time.sleep(0.5)  # Wait 0.5 seconds
     print(data_json.encode())
     uart.write(data_json.encode())
     time.sleep(30)
