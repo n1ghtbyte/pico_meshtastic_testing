@@ -4,9 +4,11 @@ from datetime import datetime
 from pubsub import pub
 from meshtastic.serial_interface import SerialInterface
 from meshtastic import portnums_pb2
+import json
+import os
 
 # Change me to the proper port!
-serial_port = '/dev/ttyACM1'
+serial_port = '/dev/ttyACM0'
 
 def get_node_info(serial_port):
     print("Initializing SerialInterface to get node info...")
@@ -29,29 +31,52 @@ def parse_node_info(node_info):
     print("Node info parsed.")
     return nodes
 
-
 def on_receive(packet, interface, node_list):
     try:
         if packet['decoded']['portnum'] == 'TEXT_MESSAGE_APP':
-            message = packet['decoded']['payload'].decode('utf-8')
+            raw_message = packet['decoded']['payload'].decode('utf-8')
             fromnum = packet['fromId']
-            shortname = next((node['user']['shortName'] for node in node_list if node['num'] == fromnum), 'Unknown')
-            
-            # Get current timestamp
+
+            shortname = next(
+                (node['user']['shortName'] for node in node_list if node['num'] == fromnum),
+                'Unknown'
+            )
+
             timestamp = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-            
-            # Format the message with timestamp
-            full_message = f"[{timestamp}] {message}"
-            print(f"[{timestamp}] <{shortname}>: {message}")
-            
-            # Append the message to the corresponding file
-            filename = f"{shortname}.txt"
+
+            print(f"[{timestamp}] <{shortname}>: {raw_message}")
+
+            # Try parsing JSON
+            try:
+                data = json.loads(raw_message)
+            except json.JSONDecodeError:
+                return  # Not JSON, ignore or handle elsewhere
+
+            # CSV setup
+            filename = f"{shortname}.csv"
+            headers = ["time", "PPV", "VPV", "I", "IL", "V", "CS"]
+
+            file_exists = os.path.exists(filename)
+
             with open(filename, "a", encoding="utf-8") as f:
-                f.write(full_message + "\n")  # Append message with newline
-    except KeyError:
-        pass  # Ignore KeyError silently
-    except UnicodeDecodeError:
-        pass  # Ignore UnicodeDecodeError silently
+                # Write header ONLY if file does not exist
+                if not file_exists:
+                    f.write(",".join(headers) + "\n")
+
+                # Build CSV row (empty if key missing)
+                row = [
+                    timestamp,
+                    str(data.get("PPV", "")),
+                    str(data.get("VPV", "")),
+                    str(data.get("I", "")),
+                    str(data.get("V", "")),
+                    str(data.get("CS", "")),
+                ]
+
+                f.write(",".join(row) + "\n")
+
+    except (KeyError, UnicodeDecodeError):
+        pass
 
 def main():
     print(f"Using serial port: {serial_port}")
