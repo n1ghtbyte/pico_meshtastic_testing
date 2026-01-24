@@ -4,7 +4,7 @@ import json
 
 # ---------------- CONFIG ----------------
 VE_BAUD = 19200
-OUT_BAUD = 9600
+OUT_BAUD = 38400
 
 uart_ve = UART(0, baudrate=VE_BAUD, tx=Pin(0), rx=Pin(1))
 uart_out = UART(1, baudrate=OUT_BAUD, tx=Pin(8), rx=Pin(9))
@@ -17,6 +17,12 @@ REMOVE_KEYS = {
 }
 
 # ---------------- HELPERS ----------------
+def blink_led(times):
+    for _ in range(times):
+        led.on()
+        time.sleep(0.1)
+        led.off()
+
 def mV(val):
     return int(val) / 1000
 
@@ -68,6 +74,7 @@ def read_frame():
 
     return None
 
+
 def parse_frame(frames):
     if not check_checksum(frames):
         print("❌ Bad checksum")
@@ -79,45 +86,46 @@ def parse_frame(frames):
         if b"\t" not in line:
             continue
 
-        if line[:len('Checksum')] != b'Checksum':
+        if not line.startswith(b"Checksum"):
             text = line.decode("ascii", "ignore")
-            
             key, val = text.split("\t", 1)
-            val = val.strip()  # removes the random \r\n from load
-
-            if key in REMOVE_KEYS:
-                continue
+            val = val.strip()
 
             data[key] = normalize(key, val)
 
     return data
 
 
+def filter_tx_data(full_data):
+    return {
+        k: v for k, v in full_data.items()
+        if k not in REMOVE_KEYS
+    }
+
 # ---------------- MAIN LOOP ----------------
 print("[+] VE.Direct running")
-
+blink_led(20)
 while True:
     frames = read_frame()
     if not frames:
         continue
 
-    parsed = parse_frame(frames)
-    if not parsed:
+    full_data = parse_frame(frames)
+    if not full_data:
         continue
 
-    js = json.dumps(parsed)
-    print(js)
-    print(len(js))
-    uart_out.write(js + "\n")
-    
+    # --- UART payload (filtered) ---
+    tx_data = filter_tx_data(full_data)
+    js_tx = json.dumps(tx_data)
+    uart_out.write(js_tx + "\n")
+    time.sleep(0.5)
+    # --- File payload (full) ---
+    js_full = json.dumps(full_data)
     with open("dados_corrida_testing.txt", "a", encoding="utf-8") as f:
-        f.write(js + "\n")
-    led.on()
-    time.sleep(0.5)
-    led.off()
-    led.on()
-    time.sleep(0.5)
-    led.off()
+        f.write(js_full + "\n")
 
-    
-    time.sleep(10)
+    print("TX:", js_tx)
+    print("FULL:", js_full)
+    blink_led(5)
+    time.sleep(5)
+
