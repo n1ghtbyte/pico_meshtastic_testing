@@ -20,7 +20,7 @@ REMOVE_KEYS = {
 def blink_led(times):
     for _ in range(times):
         led.on()
-        time.sleep(0.1)
+        time.sleep(0.5)
         led.off()
 
 def mV(val):
