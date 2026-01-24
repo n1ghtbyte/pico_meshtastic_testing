@@ -53,7 +53,7 @@ def on_receive(packet, interface, node_list):
                 return  # Not JSON, ignore or handle elsewhere
 
             # CSV setup
-            filename = f"{shortname}.csv"
+            filename = f"../grafana/data/in/{shortname}.csv"
             headers = ["time", "PPV", "VPV", "I", "IL", "V", "CS"]
 
             file_exists = os.path.exists(filename)
