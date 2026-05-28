@@ -54,7 +54,7 @@ def on_receive(packet, interface, node_list):
 
             # CSV setup
             filename = f"../grafana/data/in/{shortname}.csv"
-            headers = ["time", "PPV", "VPV", "I", "IL", "V", "CS"]
+            headers = ["time", "PPV", "VPV", "I", "V", "CS"]
 
             file_exists = os.path.exists(filename)
 
