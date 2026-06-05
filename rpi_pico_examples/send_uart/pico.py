@@ -127,5 +127,5 @@ while True:
     print("TX:", js_tx)
     print("FULL:", js_full)
     blink_led(5)
-    time.sleep(5)
+    time.sleep(30)
 
